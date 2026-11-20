@@ -14,7 +14,7 @@ Usage:
   python3 quantize.py --calib calib_images --head int8 --out models/megadetectorv6_int8_fullhead.onnx
 Then check accuracy against FP32 with compare.py before trusting the timing.
 
-Extra dependency: onnx (pip install -r requirements-quant.txt).
+Extra dependencies: onnx, sympy (pip install -r requirements-quant.txt).
 """
 
 import argparse
