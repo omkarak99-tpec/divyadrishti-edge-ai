@@ -4,3 +4,5 @@ models/*.onnx
 __pycache__/
 results/
 bench*.json
+models/*.calib.txt
+cmp_*.json

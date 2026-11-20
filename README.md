@@ -19,6 +19,9 @@ image ──► letterbox 640×640 ──► MegaDetector V6 (YOLOv9c) ──►
 | `bench.py` | Timing benchmark: cold start, per-stage latency, input-size and thread sweep, memory, event budget |
 | `fetch_models.sh` | Downloads both models from Zenodo and checks SHA-256 (models are not in git) |
 | `setup.sh` | One-time setup on Ubuntu or Raspberry Pi OS: `.venv`, deps, models, smoke test |
+| `quantize.py` | Builds an INT8 detector (onnxruntime static QDQ quantization, Detect head kept FP32) |
+| `compare.py` | Agreement check of any detector against FP32: matched boxes, IoU, confidence shift |
+| `requirements-quant.txt` | Extra deps for `quantize.py` only (`onnx`, `sympy`) |
 | `models/ai4g_amazon_v2_labels.json` | 36 classifier class names |
 | `test_images/` | 4 camera-trap frames from the PytorchWildlife demo set |
 
@@ -99,13 +102,64 @@ input power with a USB-C power meter during the benchmark and pass it: `--power-
 Note: CAP-01 / OPT-10 (≤ 0.5 s trigger-to-first-frame) is a capture requirement, not an inference one.
 It is met by the camera path, with AI running after the frames are stored.
 
+## INT8 detector
+
+No INT8 MegaDetector is published, so `quantize.py` makes one from the FP32 ONNX with onnxruntime static
+quantization: QDQ format, per-channel INT8 weights, UINT8 activations, MinMax calibration.
+
+```bash
+.venv/bin/pip install -r requirements-quant.txt
+.venv/bin/python quantize.py --calib test_images            # -> models/megadetectorv6_int8.onnx (43 MB)
+.venv/bin/python compare.py test_images --cand models/megadetectorv6_int8.onnx --size 640
+.venv/bin/python bench.py test_images --det-model models/megadetectorv6.onnx models/megadetectorv6_int8.onnx \
+    --sizes 640 480 320 --threads 1 2
+.venv/bin/python sparrow_infer.py test_images --det-model models/megadetectorv6_int8.onnx --out results_int8
+```
+
+The model is generated, not committed. Build it on each machine (about 1 min), or copy the `.onnx` across.
+
+**The Detect head must stay FP32** (the default, `--head fp32`). The last tensor concatenates box
+coordinates (0–640) with class scores (0–1). Quantizing it to 8 bits rounds every score to zero:
+`--head int8` gives a 26 MB model that detects **nothing** (0 of 4 boxes).
+
+### Results, Ubuntu (WSL2) on i7-1250U, 20 Nov 2026
+
+Detector only, mean of 15 frames, onnxruntime 1.32, laptop on AC:
+
+| Input | Threads | FP32 ms | INT8 ms | Speed-up | INT8 first inference |
+|---|---|---|---|---|---|
+| 640 | 1 | 2918 | 1627 | 1.8× | 1.61 s |
+| 480 | 1 | 1557 | 942 | 1.7× | 0.95 s |
+| 320 | 1 | 570 | 423 | 1.3× | 0.45 s |
+| 640 | 2 | 1617 | 1227 | 1.3× | 1.16 s |
+| 480 | 2 | 911 | 694 | 1.3× | 0.70 s |
+| 320 | 2 | 459 | 346 | 1.3× | 0.38 s |
+
+Cold-wake event (import + load + first inference + 5-frame burst incl. classifier), 1 thread:
+FP32 640 → 21.2 s, INT8 640 → 11.7 s, INT8 320 → 4.6 s, against the 60 s alert budget.
+
+Agreement with FP32 (`compare.py`): 4/4 boxes kept at 640 and 320, mean IoU 0.977 / 0.992,
+confidence shift ≤ 0.044 / ≤ 0.009. Model size 101 → 43 MB.
+
+Caveats:
+- **Calibration and the agreement check use the same 4 daytime squirrel images.** That proves the INT8
+  graph works, not that it holds up on night IR or elephants. Recalibrate on ~100–300 varied local frames
+  (day + night IR, empty frames, elephants) and check `compare.py` on a *separate* set before trusting it.
+- More than 2 threads does not help on this laptop (efficiency cores, 15 W limit); 4 threads measured
+  slower than 2 in the FP32 sweep.
+- x86 INT8 uses AVX-VNNI. The Pi 5 (Cortex-A76) uses ARM dot-product instructions instead, so measure there
+  before quoting a Pi speed-up.
+
 ## Options
 
 `sparrow_infer.py`: `--det-thres 0.4` · `--iou 0.5` · `--clf-thres 0.8` · `--no-classify` ·
-`--clf-preproc {pytorch-wildlife,sparrow}` · `--threads N` · `--out DIR`.
+`--clf-preproc {pytorch-wildlife,sparrow}` · `--threads N` · `--det-model FILE` · `--out DIR`.
 
-`bench.py`: `--sizes` · `--threads` · `--runs 20` · `--warmup 3` · `--burst 5` · `--power-w W` ·
-`--no-classify` · `--json FILE`.
+`bench.py`: `--det-model FILE...` · `--sizes` · `--threads` · `--runs 20` · `--warmup 3` · `--burst 5` ·
+`--power-w W` · `--no-classify` · `--json FILE`.
+
+`quantize.py`: `--calib DIR...` · `--n-calib 100` · `--size 640` · `--method {minmax,percentile,entropy}` ·
+`--head {fp32,int8}` · `--out FILE`.
 
 ## Fidelity to SPARROW
 
