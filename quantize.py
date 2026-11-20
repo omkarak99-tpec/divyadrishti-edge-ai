@@ -72,7 +72,11 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         pre = os.path.join(tmp, "pre.onnx")
         print("pre-processing graph (constant folding + shape inference)")
-        quant_pre_process(a.model, pre, skip_symbolic_shape=False)
+        try:
+            quant_pre_process(a.model, pre, skip_symbolic_shape=False)
+        except Exception as e:  # dynamic H/W defeats symbolic inference on this export; ONNX inference is enough
+            print(f"  symbolic shape inference failed ({e}); using ONNX shape inference only")
+            quant_pre_process(a.model, pre, skip_symbolic_shape=True)
 
         m = onnx.load(pre)
         input_name = m.graph.input[0].name
