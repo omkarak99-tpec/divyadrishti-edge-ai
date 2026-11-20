@@ -125,8 +125,8 @@ def session(path, threads):
 # ----------------------------------------------------------------------------
 # One configuration (input size x threads)
 # ----------------------------------------------------------------------------
-def run_config(files, size, threads, a):
-    det, t_load_det = session(si.DET_MODEL, threads)
+def run_config(files, size, threads, a, det_model):
+    det, t_load_det = session(det_model, threads)
     det_in = det.get_inputs()[0].name
     clf = clf_in = None
     t_load_clf = 0.0
@@ -189,7 +189,7 @@ def run_config(files, size, threads, a):
             T["classifier_per_crop"].append(time.perf_counter() - tc)
 
     return {
-        "size": size, "threads": threads,
+        "model": os.path.basename(det_model), "size": size, "threads": threads,
         "load_s": {"detector": t_load_det, "classifier": t_load_clf},
         "first_inference_s": {"detector": t_first_det, "classifier": t_first_clf},
         "stages_ms": {k: stats(v) for k, v in T.items()},
@@ -234,6 +234,8 @@ def main():
     ap.add_argument("--clf-preproc", choices=["pytorch-wildlife", "sparrow"], default="pytorch-wildlife")
     ap.add_argument("--det-thres", type=float, default=0.4)
     ap.add_argument("--iou", type=float, default=0.5)
+    ap.add_argument("--det-model", nargs="+", default=[si.DET_MODEL],
+                    help="one or more detector ONNX files to compare, e.g. models/megadetectorv6*.onnx")
     ap.add_argument("--json", help="also write all numbers to this JSON file")
     a = ap.parse_args()
 
@@ -250,47 +252,47 @@ def main():
     print("=" * 78)
     for k, v in info.items():
         print(f"  {k:12s} {v}")
-    for m in (si.DET_MODEL, si.CLF_MODEL):
+    for m in (*a.det_model, si.CLF_MODEL):
         if os.path.exists(m):
             print(f"  {'model':12s} {os.path.basename(m)}  {os.path.getsize(m) / 1e6:.1f} MB")
     print(f"  {'images':12s} {len(files)} file(s), {a.runs} timed frames/config, {a.warmup} warm-up")
     print(f"  {'import':12s} {T_IMPORT * 1e3:.0f} ms  (python libs: numpy, onnxruntime, pillow)")
 
     results = []
-    for th in a.threads:
-        for size in a.sizes:
-            cfg = run_config(files, size, th, a)
-            cfg["event"] = event_budget(cfg, a.burst, a.power_w)
-            results.append(cfg)
-            print()
-            print("=" * 78)
-            print(f"INPUT {size}x{size}   THREADS {th}")
-            print("=" * 78)
-            print(f"  cold start  load det {cfg['load_s']['detector'] * 1e3:7.0f} ms   "
-                  f"load clf {cfg['load_s']['classifier'] * 1e3:7.0f} ms")
-            print(f"              1st det  {cfg['first_inference_s']['detector'] * 1e3:7.0f} ms   "
-                  f"1st clf  {cfg['first_inference_s']['classifier'] * 1e3:7.0f} ms")
-            print(f"  {'stage (ms)':22s} {'mean':>8s} {'p50':>8s} {'p90':>8s} {'max':>8s}")
-            for k, s in cfg["stages_ms"].items():
-                if k == "classifier_per_crop" and a.no_classify:
-                    continue
-                print(f"  {k:22s} {fmt(s)}")
-            fps = 1e3 / cfg["stages_ms"]["frame_total"]["mean"]
-            print(f"  throughput             {fps:8.2f} frames/s (steady state)")
-            found = sorted({c for v in cfg["detections"].values() for c in v})
-            print(f"  detections             {found or 'none'}  (sanity check that smaller inputs still detect)")
+    configs = [(dm, th, size) for dm in a.det_model for th in a.threads for size in a.sizes]
+    for dm, th, size in configs:
+        cfg = run_config(files, size, th, a, dm)
+        cfg["event"] = event_budget(cfg, a.burst, a.power_w)
+        results.append(cfg)
+        print()
+        print("=" * 78)
+        print(f"{os.path.basename(dm)}   INPUT {size}x{size}   THREADS {th}")
+        print("=" * 78)
+        print(f"  cold start  load det {cfg['load_s']['detector'] * 1e3:7.0f} ms   "
+              f"load clf {cfg['load_s']['classifier'] * 1e3:7.0f} ms")
+        print(f"              1st det  {cfg['first_inference_s']['detector'] * 1e3:7.0f} ms   "
+              f"1st clf  {cfg['first_inference_s']['classifier'] * 1e3:7.0f} ms")
+        print(f"  {'stage (ms)':22s} {'mean':>8s} {'p50':>8s} {'p90':>8s} {'max':>8s}")
+        for k, s in cfg["stages_ms"].items():
+            if k == "classifier_per_crop" and a.no_classify:
+                continue
+            print(f"  {k:22s} {fmt(s)}")
+        fps = 1e3 / cfg["stages_ms"]["frame_total"]["mean"]
+        print(f"  throughput             {fps:8.2f} frames/s (steady state)")
+        found = sorted({c for v in cfg["detections"].values() for c in v})
+        print(f"  detections             {found or 'none'}  (sanity check that smaller inputs still detect)")
 
     print()
     print("=" * 78)
     print(f"EVENT BUDGET  (cold wake + {a.burst}-frame burst, classifier included; CAP-08 = {ALERT_BUDGET_S:.0f} s)")
     print("=" * 78)
-    hdr = f"  {'size':>5s} {'thr':>4s} {'wake s':>8s} {'frame ms':>9s} {'event s':>8s} {'% budget':>9s}"
+    hdr = f"  {'model':28s} {'size':>5s} {'thr':>4s} {'wake s':>8s} {'frame ms':>9s} {'event s':>8s} {'% budget':>9s}"
     if a.power_w:
         hdr += f" {'J/event':>8s} {'events/50Wh':>12s}"
     print(hdr)
     for cfg in results:
         e = cfg["event"]
-        line = (f"  {cfg['size']:5d} {cfg['threads']:4d} {e['cold_wake_overhead_s']:8.2f} "
+        line = (f"  {cfg['model'][:28]:28s} {cfg['size']:5d} {cfg['threads']:4d} {e['cold_wake_overhead_s']:8.2f} "
                 f"{e['steady_frame_s'] * 1e3:9.0f} {e['cold_event_s']:8.2f} {e['budget_used_pct']:8.1f}%")
         if a.power_w:
             line += f" {e['energy_per_event_j']:8.1f} {e['events_per_battery']:12.0f}"

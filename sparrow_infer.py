@@ -154,12 +154,12 @@ def softmax(z):
 # Runner
 # ----------------------------------------------------------------------------
 class SparrowPipeline:
-    def __init__(self, threads, classify, clf_mode):
+    def __init__(self, threads, classify, clf_mode, det_model=DET_MODEL):
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads
         so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         prov = ["CPUExecutionProvider"]
-        self.det = ort.InferenceSession(DET_MODEL, so, providers=prov)
+        self.det = ort.InferenceSession(det_model, so, providers=prov)
         self.det_in = self.det.get_inputs()[0].name
         self.clf = None
         self.clf_mode = clf_mode
@@ -232,14 +232,16 @@ def main():
     ap.add_argument("--clf-preproc", choices=["pytorch-wildlife", "sparrow"], default="pytorch-wildlife",
                     help="classifier crop preprocessing (see README)")
     ap.add_argument("--threads", type=int, default=os.cpu_count(), help="ONNXRuntime threads")
+    ap.add_argument("--det-model", default=DET_MODEL, help="detector ONNX (e.g. models/megadetectorv6_int8.onnx)")
     a = ap.parse_args()
 
     files = collect(a.inputs)
     if not files:
         sys.exit("no images found")
     t = time.perf_counter()
-    pipe = SparrowPipeline(a.threads, not a.no_classify, a.clf_preproc)
-    print(f"models loaded in {time.perf_counter() - t:.1f} s  (onnxruntime {ort.__version__}, {a.threads} threads)")
+    pipe = SparrowPipeline(a.threads, not a.no_classify, a.clf_preproc, a.det_model)
+    print(f"models loaded in {time.perf_counter() - t:.1f} s  (detector {os.path.basename(a.det_model)}, "
+          f"onnxruntime {ort.__version__}, {a.threads} threads)")
     if a.out:
         os.makedirs(a.out, exist_ok=True)
 
