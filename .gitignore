@@ -1,0 +1,6 @@
+# Models are downloaded by fetch_models.sh (the detector is 101 MB, over GitHub's 100 MB file limit)
+models/*.onnx
+.venv/
+__pycache__/
+results/
+bench*.json
