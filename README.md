@@ -147,8 +147,36 @@ Caveats:
   (day + night IR, empty frames, elephants) and check `compare.py` on a *separate* set before trusting it.
 - More than 2 threads does not help on this laptop (efficiency cores, 15 W limit); 4 threads measured
   slower than 2 in the FP32 sweep.
-- x86 INT8 uses AVX-VNNI. The Pi 5 (Cortex-A76) uses ARM dot-product instructions instead, so measure there
-  before quoting a Pi speed-up.
+
+### Results, Raspberry Pi 5 (4 GB, Cortex-A76), 21 Nov 2026
+
+Raspberry Pi OS 64-bit, Python 3.13, onnxruntime 1.32, 5 V / 5 A supply (5.13 V at the PMIC), **no active
+cooler**. Detector only, mean of 15 frames; FP32 ran first, INT8 second:
+
+| Input | Threads | FP32 ms | INT8 ms | Speed-up | INT8 first inference |
+|---|---|---|---|---|---|
+| 640 | 4 | 1814 | 884 | 2.1× | 0.71 s |
+| 480 | 4 | 1053 | 506 | 2.1× | 0.46 s |
+| 320 | 4 | 458 | 225 | 2.0× | 0.19 s |
+| 640 | 2 | 2480 | 1185 | 2.1× | 1.19 s |
+| 640 | 1 | 3884 | 1837 | 2.1× | 1.93 s |
+| 320 | 1 | 939 | 451 | 2.1× | 0.46 s |
+
+Other stages per frame: JPEG decode ~5 ms, letterbox 8–43 ms, classifier 170–300 ms per animal crop.
+Peak RSS 485 MB with both models loaded.
+
+Cold-wake event (load + first inference + 5-frame burst incl. classifier), 4 threads:
+FP32 640 → 16.2 s, **INT8 640 → 6.9 s**, INT8 320 → 3.3 s, against the 60 s alert budget.
+
+Agreement with FP32 on the Pi: 4/4 boxes at 640 and 320, mean IoU 0.977 / 0.991, confidence shift ≤ 0.051.
+
+**Thermal caveat:** the board went from 49 °C / `throttled=0x0` to 83 °C with the soft temperature limit
+active (`0xe0008`) during the run; it never reported under-voltage. INT8 ran last, when the board was
+hottest, so its speed-up is if anything understated. Rerun with the active cooler before quoting
+absolute Pi numbers.
+
+INT8 gains more on the Pi (2.0–2.1×) than on the x86 laptop (1.3–1.8×): the Cortex-A76 has fast INT8
+dot-product instructions, while FP32 on it is comparatively slow.
 
 ## Options
 
