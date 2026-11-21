@@ -6,3 +6,5 @@ results/
 bench*.json
 models/*.calib.txt
 cmp_*.json
+*.data
+runs/
