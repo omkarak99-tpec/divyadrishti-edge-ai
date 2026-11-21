@@ -22,8 +22,12 @@ image ──► letterbox 640×640 ──► MegaDetector V6 (YOLOv9c) ──►
 | `quantize.py` | Builds an INT8 detector (onnxruntime static QDQ quantization, Detect head kept FP32) |
 | `compare.py` | Agreement check of any detector against FP32: matched boxes, IoU, confidence shift |
 | `requirements-quant.txt` | Extra deps for `quantize.py` only (`onnx`, `sympy`) |
+| `profile_run.py` | **FP32 stage profiler at 640×640**: per-stage timing, power, temperature, CPU clock; 1/2/4 threads |
+| `plot_profile.py` | Power and temperature vs time plots (stages shaded), per-frame breakdown, summary table |
+| `requirements-profile.txt` | Extra dep for the plots (`matplotlib`) |
+| `profiles/` | Committed profiler results (logs, CSVs, plots) |
 | `models/ai4g_amazon_v2_labels.json` | 36 classifier class names |
-| `test_images/` | 4 camera-trap frames from the PytorchWildlife demo set |
+| `test_images/` | 7 camera-trap frames: 4 daytime squirrels (PytorchWildlife demo) + 3 night shots (2 leopards, 1 sambar); sources and expected results in `test_images/README.md` |
 
 Models (downloaded by `fetch_models.sh`):
 
@@ -86,6 +90,89 @@ throttle flag; anything other than `0x0` invalidates the run), use a 5 V / 5 A s
 `sudo cpupower frequency-set -g performance` (or `echo performance | sudo tee
 /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor`). To get energy per event, measure the board's
 input power with a USB-C power meter during the benchmark and pass it: `--power-w 7.2`.
+
+## FP32 stage profile: timing, power, temperature (`profile_run.py`)
+
+Runs the full FP32 pipeline at a **fixed 640×640** detector input and records every stage while a
+separate sampler process logs power, temperature, CPU clock, CPU load and memory at 5 Hz.
+
+| Group | Stage | What runs |
+|---|---|---|
+| idle | `cooldown` | wait until the CPU is at or below `--cool-to` (same start temperature for every thread count) |
+| idle | `idle_pre` / `idle_post` | nothing: idle baseline before, cool-down tail after |
+| startup | `import` | import numpy, onnxruntime, pillow |
+| startup | `load_detector` / `load_classifier` | create the ONNX sessions |
+| startup | `warmup` | first detector + classifier inference, first draw (all one-time costs) |
+| per image | `decode` | read + decode the JPEG |
+| per image | `letterbox` | resize/pad to 640×640, to a float tensor |
+| per image | `detect` | MegaDetector V6 forward pass |
+| per image | `nms` | confidence filter, NMS, boxes back to image pixels |
+| per image | `classify` | crop + classifier, once per animal box |
+| per image | `draw` | draw boxes + labels |
+| per image | `encode` | JPEG-encode the annotated image in memory (CPU) |
+| storage | `write` | write the JPEG to disk: storage-bound, so SD card / USB stick latency shows up here only |
+
+What gets measured:
+
+| | Raspberry Pi 5 | Other Linux |
+|---|---|---|
+| Power | PMIC: Σ V×I over the SoC rails (`vcgencmd pmic_read_adc`); excludes USB loads and the 5 V regulator loss | Intel RAPL package power, if readable |
+| Temperature | `cpu-thermal` | CPU thermal zone / coretemp |
+| Clock | real ARM clock, `vcgencmd measure_clock arm` (cpufreq does not see firmware throttling) | cpufreq |
+| Also | throttle flags, CPU %, RSS | CPU %, RSS |
+
+WSL has none of these sensors, so run the profiler on the Pi or on native Linux.
+
+### Run it
+
+```bash
+cd ~/divyadrishti-edge-ai
+.venv/bin/pip install -r requirements-profile.txt          # matplotlib, once
+
+# 1, 2 and 4 threads, one after the other (default), each in a fresh process:
+.venv/bin/python profile_run.py
+
+# a single thread count:
+.venv/bin/python profile_run.py --threads 1
+.venv/bin/python profile_run.py --threads 2
+.venv/bin/python profile_run.py --threads 4
+
+# any combination:
+.venv/bin/python profile_run.py --threads 1 4
+.venv/bin/python profile_run.py --threads 4 2 1 --reps 5      # more passes over the images
+.venv/bin/python profile_run.py --threads 2 --cool-to 50       # start each run at <= 50 C
+.venv/bin/python profile_run.py --threads 4 --no-classify      # detector only
+.venv/bin/python profile_run.py --threads 1 2 4 /path/to/my/images
+
+# redraw the plots for an existing run:
+.venv/bin/python plot_profile.py runs/<session>
+```
+
+Each invocation creates `runs/<date-time>_<host>_fp32_640/`:
+
+| File | Contents |
+|---|---|
+| `t<N>/run.log` | The live log: one line per stage with duration, avg power, temperature, clock, CPU %, notes |
+| `t<N>/samples.csv` | Every sensor sample: `t, stage, power_w, core_w, in_5v_v, temp_c, freq_mhz, cpu_pct, rss_mb, throttled` |
+| `t<N>/stages.csv` | Every stage occurrence: `t0, t1, ms, avg_w, energy_j, energy_above_idle_j, temp_max_c` |
+| `t<N>/summary.json` | Per-stage stats, per-frame and cold-event totals, throttle verdict, detections |
+| `t<N>/timeline.png` | **Power, temperature and CPU clock vs time**, stages shaded |
+| `t<N>/timeline_zoom.png` | The same for one frame, every stage labelled |
+| `t<N>/annotated/` | Images with bounding boxes |
+| `compare_power_temp.png` | Power and temperature vs time, one line per thread count |
+| `compare_frame.png` | Where one frame's time and energy go, per thread count |
+| `compare_summary.md` | The numbers as a table |
+
+Options: `--threads N...` (default `1 2 4`) · `--reps 3` · `--hz 5` · `--idle 5` · `--cool-to 55` (0 = off) ·
+`--cool-timeout 600` · `--det-model FILE` (FP32 by default; INT8 works but isn't the focus) · `--no-classify` · `--out DIR`.
+
+How to read the numbers:
+- A `~` before the power in the log means the stage was shorter than one sample period (200 ms), so the
+  nearest sample is shown. Energy for short stages is interpolated between samples. Treat it as an estimate.
+- The throttle line at the end of each run must read `during run 0x0`; otherwise the CPU slowed down
+  mid-run and the timings are pessimistic. The `start` value is sticky since boot and can be ignored.
+- The parent reads the libraries and models once before the runs, so `import`/`load_*` are warm-cache
+  figures. A real cold boot from SD or USB storage is slower.
 
 ## What `bench.py` prints, and which requirement it answers
 

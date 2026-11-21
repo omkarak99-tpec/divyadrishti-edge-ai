@@ -27,12 +27,14 @@ from matplotlib.patches import Patch  # noqa: E402
 
 # Reference categorical palette, slots 1-6 in their validated order (stage groups in pipeline order);
 # idle is a neutral, not a series colour. Lines are ink: colour carries stage identity only.
-GROUPS = ["idle", "startup", "preprocess", "detector", "postprocess", "classifier", "output"]
+GROUPS = ["idle", "startup", "preprocess", "detector", "postprocess", "classifier", "output", "storage"]
 GROUP_COLOR = {"idle": "#d6d5d0", "startup": "#2a78d6", "preprocess": "#eb6834", "detector": "#1baf7a",
-               "postprocess": "#eda100", "classifier": "#e87ba4", "output": "#008300"}
+               "postprocess": "#eda100", "classifier": "#e87ba4", "output": "#008300",
+               "storage": "#6250d6"}
 GROUP_LABEL = {"idle": "idle / cool-down", "startup": "startup (import, load, warm-up)",
                "preprocess": "decode + letterbox", "detector": "detector (MegaDetector V6)",
-               "postprocess": "NMS", "classifier": "classifier", "output": "draw + save"}
+               "postprocess": "NMS", "classifier": "classifier", "output": "draw + JPEG encode",
+               "storage": "write to disk"}
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]  # thread counts, fixed order
 INK, INK2, GRID, SURFACE, CRITICAL = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb", "#d03b3b"
 
@@ -131,6 +133,10 @@ def plot_run(run_dir):
             ax.annotate(f"idle {summ['idle_power_w']:.2f} W", (t[0], summ["idle_power_w"]), xytext=(2, 3),
                         textcoords="offset points", color=INK2, fontsize=8)
         if key == "temp_c":
+            if "Raspberry Pi" in sysinfo["board"]:
+                ax.axhline(80, color=CRITICAL, lw=0.8, ls=":")
+                ax.annotate("80 °C soft throttle limit", (t[0], 80), xytext=(2, -11), textcoords="offset points",
+                            color=CRITICAL, fontsize=8)
             _throttle_marks(ax, samples, max(y))
     axes[-1].set_xlabel("time since start (s)")
     fig.suptitle(title, x=0.01, y=0.995, ha="left", fontsize=12, fontweight="bold", color=INK)
@@ -230,9 +236,9 @@ def compare(session):
         out.append(p)
 
     # ---- where one frame's time and energy go ----
-    frame_stages = ["decode", "letterbox", "detect", "nms", "classify", "draw", "save"]
+    frame_stages = ["decode", "letterbox", "detect", "nms", "classify", "draw", "encode", "write"]
     stage_group = {"decode": "preprocess", "letterbox": "preprocess", "detect": "detector", "nms": "postprocess",
-                   "classify": "classifier", "draw": "output", "save": "output"}
+                   "classify": "classifier", "draw": "output", "encode": "output", "write": "storage"}
     have_e = all(r[3]["per_frame"].get("mean_energy_j") for r in runs)
     metrics = [("mean_ms", "Time per frame (ms)", 1.0)] + ([("energy", "Energy per frame (J)", 1.0)] if have_e else [])
     fig, axes = plt.subplots(1, len(metrics), figsize=(13, 1.1 * len(runs) + 1.8))
@@ -265,7 +271,7 @@ def compare(session):
     handles = [Patch(color=GROUP_COLOR[g], label=GROUP_LABEL[g]) for g in GROUPS if g in present]
     fig.legend(handles=handles, loc="lower center", ncol=len(handles), fontsize=8, labelcolor=INK2,
                bbox_to_anchor=(0.5, 0.0))
-    fig.suptitle("Where one frame goes (decode → save), FP32 640×640", x=0.01, y=0.99, ha="left",
+    fig.suptitle("Where one frame goes (decode → write), FP32 640×640", x=0.01, y=0.99, ha="left",
                  fontsize=12, fontweight="bold", color=INK)
     fig.tight_layout(rect=(0, 0.1, 1, 0.94))
     p = os.path.join(session, "compare_frame.png")
@@ -292,13 +298,15 @@ def compare(session):
     lines += ["", "| per run | " + " | ".join(f"{r[3]['threads']} thread(s)" for r in runs) + " |",
               "|---|" + "---|" * len(runs)]
     rows = [
-        ("frame (decode..save), ms", lambda s: f(s["per_frame"]["mean_ms"], ".0f")),
+        ("frame (decode..write), ms", lambda s: f(s["per_frame"]["mean_ms"], ".0f")),
         ("frame energy, J", lambda s: f(s["per_frame"].get("mean_energy_j"), ".2f")),
         ("startup, s", lambda s: f(s["startup"]["s"], ".2f")),
         ("cold event (startup + 5 frames), s", lambda s: f(s["event_5_frames"]["s"], ".2f")),
         ("cold event energy, J", lambda s: f(s["event_5_frames"].get("energy_j"), ".1f")),
         ("idle power, W", lambda s: f(s.get("idle_power_w"), ".2f")),
         ("temperature start -> max, °C", lambda s: f"{f(s.get('temp_start_c'), '.1f')} -> {f(s.get('temp_max_c'), '.1f')}"),
+        ("detector first 5 -> last 5 frames, ms", lambda s: (f"{s['detect_trend']['first_ms']:.0f} -> "
+         f"{s['detect_trend']['last_ms']:.0f} ({s['detect_trend']['change_pct']:+.1f}%)") if s.get("detect_trend") else "-"),
         ("throttled during run", lambda s: s.get("throttled_during_run") or "-"),
         ("peak RSS, MB", lambda s: f(s.get("peak_rss_mb"), ".0f")),
     ]

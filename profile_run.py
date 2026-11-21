@@ -19,13 +19,15 @@ Stages (one row per occurrence in stages.csv, one colour per group in the plots)
   postprocess   nms              confidence filter, NMS, boxes back to image pixels
   classifier    classify         crop + classifier forward pass, once per animal box
   output        draw             draw bounding boxes + labels
-                save             JPEG-encode the annotated image and write it
+                encode           JPEG-encode the annotated image in memory (CPU)
+  storage       write            write the JPEG to disk (storage-bound: SD card / USB stick)
   idle          idle_post        nothing: cool-down tail
 
 A separate sampler process (started before any heavy import, so nothing in the inference process can
 stall it) reads the sensors at --hz the whole time, on the same monotonic clock as the stage timestamps:
   Raspberry Pi 5 : power = sum of V x I over the PMIC rails (vcgencmd pmic_read_adc, SoC side, no USB
-                   loads), VDD_CORE power, 5 V input voltage, cpu-thermal temperature, cpu0 clock,
+                   loads), VDD_CORE power, 5 V input voltage, cpu-thermal temperature, the real ARM
+                   clock (vcgencmd measure_clock arm: firmware throttling is invisible to cpufreq),
                    vcgencmd get_throttled
   other Linux    : Intel RAPL package power if readable, a CPU thermal zone / coretemp, cpufreq
   everywhere     : CPU utilisation (/proc/stat) and the inference process's RSS
@@ -43,6 +45,7 @@ Usage:
 
 import argparse
 import csv
+import io
 import json
 import os
 import platform
@@ -65,9 +68,9 @@ STAGE_GROUP = {
     "detect": "detector",
     "nms": "postprocess",
     "classify": "classifier",
-    "draw": "output", "save": "output",
+    "draw": "output", "encode": "output", "write": "storage",
 }
-FRAME_STAGES = ["decode", "letterbox", "detect", "nms", "classify", "draw", "save"]
+FRAME_STAGES = ["decode", "letterbox", "detect", "nms", "classify", "draw", "encode", "write"]
 STARTUP_STAGES = ["import", "load_detector", "load_classifier", "warmup"]
 
 
@@ -162,7 +165,10 @@ class Sensors:
         if self.temp_path:
             v = _read(self.temp_path)
             r["temp_c"] = int(v) / 1000 if v and v.lstrip("-").isdigit() else None
-        if self.freq_path:
+        if self.is_pi:
+            m = re.search(r"=(\d+)", _cmd("vcgencmd", "measure_clock", "arm"))
+            r["freq_mhz"] = int(m.group(1)) / 1e6 if m else None
+        elif self.freq_path:
             v = _read(self.freq_path)
             r["freq_mhz"] = int(v) / 1000 if v and v.isdigit() else None
         tot, idle = self._cpu_times()
@@ -498,8 +504,13 @@ def run_one(a):
                         f"{r['species_top1'][0]} {r['species_top1'][1]:.2f}" for r in animals)
             with prof.stage("draw", name, rep, 4) as inf:
                 out = si.draw(img, results)
-            with prof.stage("save", name, rep, 4) as inf:
-                out.save(os.path.join(a.run_dir, "annotated", name), quality=90)
+            with prof.stage("encode", name, rep, 4) as inf:
+                buf = io.BytesIO()
+                out.save(buf, format="JPEG", quality=90)
+                inf["note"] = f"{buf.tell() / 1024:.0f} KB"
+            with prof.stage("write", name, rep, 4) as inf:
+                with open(os.path.join(a.run_dir, "annotated", name), "wb") as fh:
+                    fh.write(buf.getbuffer())
             detections[name] = {"size": [img.width, img.height], "results": results}
 
     log("--- tail " + "-" * 87)
@@ -546,6 +557,12 @@ def run_one(a):
     mean_frame_j = sum(frame_j) / len(frame_j) if idle_w is not None else None
 
     temps = [r["temp_c"] for r in rows if r.get("temp_c") is not None]
+    base_t = [r["temp_c"] for r in rows if r.get("stage") == "idle_pre" and r.get("temp_c") is not None]
+    det_ev = [e for e in prof.events if e["stage"] == "detect"]
+    k = min(5, len(det_ev) // 2) or 1
+    trend = {"first_ms": sum(e["ms"] for e in det_ev[:k]) / k, "last_ms": sum(e["ms"] for e in det_ev[-k:]) / k,
+             "first_temp_c": det_ev[0].get("temp_max_c"), "last_temp_c": det_ev[-1].get("temp_max_c"), "n": k}
+    trend["change_pct"] = 100 * (trend["last_ms"] / trend["first_ms"] - 1)
     thr = [r["throttled"] for r in rows if r.get("throttled") is not None]
     thr_now = 0
     for v in thr:
@@ -553,7 +570,7 @@ def run_one(a):
     summary = {
         "system": info, "threads": a.threads, "input": SIZE, "hz": a.hz, "reps": a.reps,
         "images": [os.path.basename(i) for i in images], "det_model": os.path.basename(a.det_model),
-        "idle_power_w": idle_w, "temp_start_c": temps[0] if temps else None, "temp_max_c": max(temps) if temps else None,
+        "idle_power_w": idle_w, "temp_start_c": (sum(base_t) / len(base_t)) if base_t else (temps[0] if temps else None), "temp_max_c": max(temps) if temps else None,
         "throttled_start": f"0x{thr0:x}" if thr0 is not None else None,
         "throttled_during_run": f"0x{thr_now:x}" if thr else None,
         "valid": (thr_now == 0) if thr else None,
@@ -563,6 +580,7 @@ def run_one(a):
         "event_5_frames": {"s": startup_s + 5 * mean_frame_s,
                            "energy_j": (startup_j + 5 * mean_frame_j) if mean_frame_j is not None else None},
         "peak_rss_mb": max((r.get("rss_mb") or 0) for r in rows),
+        "detect_trend": trend,
         "detections_last_rep": detections,
     }
     with open(os.path.join(a.run_dir, "summary.json"), "w") as fh:
@@ -582,11 +600,13 @@ def run_one(a):
             f"{_fmt(s.get('avg_w'), '.2f', '', 8)}{_fmt(s.get('above_idle_w'), '+.2f', '', 9)}"
             f"{_fmt(s.get('energy_j_each'), '.3f', '', 9)}{_fmt(s.get('temp_max_c'), '.1f', '', 8)}")
     log("-" * 96)
-    log(f"  one frame (decode..save)    {mean_frame_s * 1e3:8.0f} ms   {_fmt(mean_frame_j, '.2f', ' J', 0)}")
+    log(f"  one frame (decode..write)   {mean_frame_s * 1e3:8.0f} ms   {_fmt(mean_frame_j, '.2f', ' J', 0)}")
     log(f"  startup (import..warmup)    {startup_s:8.2f} s    {_fmt(startup_j if idle_w is not None else None, '.2f', ' J', 0)}")
     ev = summary["event_5_frames"]
     log(f"  cold event, 5-frame burst   {ev['s']:8.2f} s    {_fmt(ev['energy_j'], '.2f', ' J', 0)}   "
         f"({100 * ev['s'] / 60:.0f}% of the 60 s alert budget)")
+    log(f"  detector cool vs hot         first {k}: {trend['first_ms']:.0f} ms, last {k}: {trend['last_ms']:.0f} ms "
+        f"({trend['change_pct']:+.1f}%)")
     if thr:
         verdict = "OK, never throttled" if thr_now == 0 else "THROTTLED during run -> timings pessimistic"
         log(f"  throttling                  start 0x{thr0:x}, during run 0x{thr_now:x}: {verdict}")
