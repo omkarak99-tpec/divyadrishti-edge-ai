@@ -174,6 +174,38 @@ How to read the numbers:
 - The parent reads the libraries and models once before the runs, so `import`/`load_*` are warm-cache
   figures. A real cold boot from SD or USB storage is slower.
 
+### Results: Raspberry Pi 5, FP32, 640×640, 21 Nov 2026
+
+Data and plots: [`profiles/2026-11-21_pi5_fp32_640/`](profiles/2026-11-21_pi5_fp32_640/)
+(`compare_summary.md` has every stage). 7 images × 3 reps per thread count, classifier on, each run
+started at 54–55 °C. The board has **no heatsink or fan**, and boots from a USB stick.
+
+| | 1 thread | 2 threads | 4 threads |
+|---|---|---|---|
+| detector per frame | 3857 ms | 2143 ms | 1708 ms (1580 cool → 1878 hot) |
+| detector power / energy | 3.99 W / 15.4 J | 5.72 W / 12.3 J | 6.96 W / 11.9 J |
+| classifier per animal crop | 301 ms | 167 ms | 159 ms |
+| decode + letterbox + NMS + draw + encode | 45 ms | 45 ms | 48 ms |
+| write to disk (mean; mostly 0 ms with 0.3–3.9 s stalls) | 498 ms | 259 ms | 305 ms |
+| **one frame, decode → write** | **4701 ms, 17.8 J** | **2615 ms, 14.2 J** | **2221 ms, 13.9 J** |
+| startup (import, load, warm-up) | 4.58 s | 2.71 s | 2.12 s |
+| **cold event: startup + 5 frames** | **28.1 s, 107 J** | **15.8 s, 85 J** | **13.2 s, 82 J** |
+| idle power | 2.15 W | 1.73 W | 1.71 W |
+| temperature, start → max | 54 → 73 °C | 55 → 83 °C | 55 → 86.5 °C |
+| throttled during run | no (`0x0`) | yes (`0x8`, last frames +1 %) | yes (`0xe`, clock down to 1500 MHz, +19 %) |
+
+What it shows:
+- **The detector is 85–90 % of every frame's time and energy.** Everything else except the disk write is under 50 ms.
+- **More threads use less energy per frame** (17.8 → 13.9 J) despite drawing more power. The job
+  finishes sooner, and fixed overheads stop accruing earlier.
+- **Without cooling, 4 threads cannot be sustained.** The board crosses 80 °C within about 15 s of
+  load and the firmware cuts the clock. Any multi-thread figure for a fanless enclosure must be measured hot.
+- **Disk writes stall, not compute.** Most JPEG writes take under 1 ms, but some block for up to
+  3.9 s while the USB stick flushes. Power drops to about 2 W during the stall. Test the real
+  SD card for the camera's write path.
+- Power is the SoC rails only (PMIC), so it excludes USB, the camera and the 5 V regulator loss.
+  Idle at 1.7–2.2 W is a Pi 5 figure, not the target design's deep-sleep budget.
+
 ## What `bench.py` prints, and which requirement it answers
 
 | Output | Why | Requirement |

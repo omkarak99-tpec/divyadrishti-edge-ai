@@ -1,0 +1,423 @@
+{
+  "system": {
+    "board": "Raspberry Pi 5 Model B Rev 1.1",
+    "cpu": "aarch64",
+    "arch": "aarch64",
+    "cores": 4,
+    "ram_gb": 4.0,
+    "os": "Linux-6.18.60+rpt-rpi-2712-aarch64-with-glibc2.41",
+    "python": "3.13.5",
+    "governor": "ondemand",
+    "power_source": "Pi 5 PMIC: sum of V*I over SoC rails (excludes USB loads)",
+    "temp_source": "cpu-thermal"
+  },
+  "threads": 2,
+  "input": 640,
+  "hz": 5.0,
+  "reps": 3,
+  "images": [
+    "leopard_night_clear.jpg",
+    "leopard_night_mist.jpg",
+    "sambar_night.jpg",
+    "squirrel_1.jpg",
+    "squirrel_2.jpg",
+    "squirrel_3.jpg",
+    "squirrel_4.jpg"
+  ],
+  "det_model": "megadetectorv6.onnx",
+  "idle_power_w": 1.7289040476109852,
+  "temp_start_c": 55.474,
+  "temp_max_c": 83.15,
+  "throttled_start": "0xe0000",
+  "throttled_during_run": "0x8",
+  "valid": false,
+  "per_stage": {
+    "cooldown": {
+      "group": "idle",
+      "n": 1,
+      "mean_ms": 68012.14,
+      "p50_ms": 68012.14,
+      "p90_ms": 68012.14,
+      "max_ms": 68012.14,
+      "total_s": 68.01214,
+      "avg_w": 1.6758096422197566,
+      "energy_j_each": 113.9754,
+      "above_idle_w": -0.05309440539122856,
+      "temp_max_c": 67.75
+    },
+    "idle_pre": {
+      "group": "idle",
+      "n": 1,
+      "mean_ms": 5000.09,
+      "p50_ms": 5000.09,
+      "p90_ms": 5000.09,
+      "max_ms": 5000.09,
+      "total_s": 5.00009,
+      "avg_w": 1.7328288090814365,
+      "energy_j_each": 8.6643,
+      "above_idle_w": 0.003924761470451399,
+      "temp_max_c": 57.3
+    },
+    "idle_post": {
+      "group": "idle",
+      "n": 1,
+      "mean_ms": 5000.08,
+      "p50_ms": 5000.08,
+      "p90_ms": 5000.08,
+      "max_ms": 5000.08,
+      "total_s": 5.00008,
+      "avg_w": 2.257603878337947,
+      "energy_j_each": 11.2882,
+      "above_idle_w": 0.5286998307269617,
+      "temp_max_c": 81.5
+    },
+    "import": {
+      "group": "startup",
+      "n": 1,
+      "mean_ms": 157.51,
+      "p50_ms": 157.51,
+      "p90_ms": 157.51,
+      "max_ms": 157.51,
+      "total_s": 0.15750999999999998,
+      "avg_w": 2.66205320297124,
+      "energy_j_each": 0.4193,
+      "above_idle_w": 0.9331491553602549,
+      "temp_max_c": 55.1
+    },
+    "load_detector": {
+      "group": "startup",
+      "n": 1,
+      "mean_ms": 191.9,
+      "p50_ms": 191.9,
+      "p90_ms": 191.9,
+      "max_ms": 191.9,
+      "total_s": 0.19190000000000002,
+      "avg_w": 3.6138613861386135,
+      "energy_j_each": 0.6935,
+      "above_idle_w": 1.8849573385276284,
+      "temp_max_c": 57.85
+    },
+    "load_classifier": {
+      "group": "startup",
+      "n": 1,
+      "mean_ms": 91.17,
+      "p50_ms": 91.17,
+      "p90_ms": 91.17,
+      "max_ms": 91.17,
+      "total_s": 0.09117,
+      "avg_w": 4.192168476472523,
+      "energy_j_each": 0.3822,
+      "above_idle_w": 2.463264428861538,
+      "temp_max_c": null
+    },
+    "warmup": {
+      "group": "startup",
+      "n": 1,
+      "mean_ms": 2267.01,
+      "p50_ms": 2267.01,
+      "p90_ms": 2267.01,
+      "max_ms": 2267.01,
+      "total_s": 2.2670100000000004,
+      "avg_w": 5.568391846529128,
+      "energy_j_each": 12.6236,
+      "above_idle_w": 3.8394877989181424,
+      "temp_max_c": 64.45
+    },
+    "decode": {
+      "group": "preprocess",
+      "n": 21,
+      "mean_ms": 6.9033333333333315,
+      "p50_ms": 3.79,
+      "p90_ms": 11.74,
+      "max_ms": 13.81,
+      "total_s": 0.14496999999999996,
+      "avg_w": 5.052769538525213,
+      "energy_j_each": 0.03488095238095238,
+      "above_idle_w": 3.323865490914228,
+      "temp_max_c": null
+    },
+    "letterbox": {
+      "group": "preprocess",
+      "n": 21,
+      "mean_ms": 30.816190476190474,
+      "p50_ms": 8.15,
+      "p90_ms": 64.17,
+      "max_ms": 69.65,
+      "total_s": 0.6471399999999999,
+      "avg_w": 5.0883889112093215,
+      "energy_j_each": 0.1568047619047619,
+      "above_idle_w": 3.359484863598336,
+      "temp_max_c": null
+    },
+    "detect": {
+      "group": "detector",
+      "n": 21,
+      "mean_ms": 2143.4104761904755,
+      "p50_ms": 2137.08,
+      "p90_ms": 2161.17,
+      "max_ms": 2170.61,
+      "total_s": 45.011619999999986,
+      "avg_w": 5.723586487222634,
+      "energy_j_each": 12.267995238095235,
+      "above_idle_w": 3.9946824396116485,
+      "temp_max_c": 83.15
+    },
+    "nms": {
+      "group": "postprocess",
+      "n": 21,
+      "mean_ms": 0.5761904761904761,
+      "p50_ms": 0.57,
+      "p90_ms": 0.61,
+      "max_ms": 0.66,
+      "total_s": 0.0121,
+      "avg_w": 5.867768595041323,
+      "energy_j_each": 0.003380952380952381,
+      "above_idle_w": 4.138864547430337,
+      "temp_max_c": null
+    },
+    "classify": {
+      "group": "classifier",
+      "n": 21,
+      "mean_ms": 167.01,
+      "p50_ms": 167.22,
+      "p90_ms": 169.1,
+      "max_ms": 172.53,
+      "total_s": 3.5072099999999997,
+      "avg_w": 5.577367765260707,
+      "energy_j_each": 0.9314761904761907,
+      "above_idle_w": 3.8484637176497216,
+      "temp_max_c": 81.5
+    },
+    "draw": {
+      "group": "output",
+      "n": 21,
+      "mean_ms": 1.4885714285714282,
+      "p50_ms": 1.2,
+      "p90_ms": 1.95,
+      "max_ms": 2.36,
+      "total_s": 0.031259999999999996,
+      "avg_w": 5.27191298784389,
+      "energy_j_each": 0.007847619047619046,
+      "above_idle_w": 3.5430089402329044,
+      "temp_max_c": null
+    },
+    "encode": {
+      "group": "output",
+      "n": 21,
+      "mean_ms": 5.587142857142857,
+      "p50_ms": 3.01,
+      "p90_ms": 8.76,
+      "max_ms": 15.02,
+      "total_s": 0.11733,
+      "avg_w": 5.154691894656099,
+      "energy_j_each": 0.028800000000000006,
+      "above_idle_w": 3.4257878470451137,
+      "temp_max_c": 69.4
+    },
+    "write": {
+      "group": "storage",
+      "n": 21,
+      "mean_ms": 259.4061904761905,
+      "p50_ms": 0.21,
+      "p90_ms": 1308.97,
+      "max_ms": 1972.98,
+      "total_s": 5.4475299999999995,
+      "avg_w": 3.1165317125376095,
+      "energy_j_each": 0.8084476190476192,
+      "above_idle_w": 1.3876276649266244,
+      "temp_max_c": 79.3
+    }
+  },
+  "per_frame": {
+    "mean_ms": 2615.1980952380954,
+    "max_ms": 4381.97,
+    "mean_energy_j": 14.239633333333334
+  },
+  "startup": {
+    "s": 2.7075900000000006,
+    "energy_j": 14.1186
+  },
+  "event_5_frames": {
+    "s": 15.78358047619048,
+    "energy_j": 85.31676666666667
+  },
+  "peak_rss_mb": 493.34375,
+  "detect_trend": {
+    "first_ms": 2134.6400000000003,
+    "last_ms": 2158.732,
+    "first_temp_c": 68.3,
+    "last_temp_c": 83.15,
+    "n": 5,
+    "change_pct": 1.1286212195030343
+  },
+  "detections_last_rep": {
+    "leopard_night_clear.jpg": {
+      "size": [
+        1280,
+        854
+      ],
+      "results": [
+        {
+          "bbox": [
+            336.5,
+            336.6,
+            1279.1,
+            846.5
+          ],
+          "detector_class": "animal",
+          "detector_conf": 0.9453,
+          "label": "animal",
+          "conf": 0.9453,
+          "species_top1": [
+            "Leopardus",
+            0.9712
+          ]
+        }
+      ]
+    },
+    "leopard_night_mist.jpg": {
+      "size": [
+        1280,
+        849
+      ],
+      "results": [
+        {
+          "bbox": [
+            445.7,
+            258.4,
+            1093.9,
+            515.4
+          ],
+          "detector_class": "animal",
+          "detector_conf": 0.9441,
+          "label": "animal",
+          "conf": 0.9441,
+          "species_top1": [
+            "Leopardus",
+            0.606
+          ]
+        }
+      ]
+    },
+    "sambar_night.jpg": {
+      "size": [
+        1280,
+        929
+      ],
+      "results": [
+        {
+          "bbox": [
+            0.0,
+            1.0,
+            649.6,
+            928.9
+          ],
+          "detector_class": "animal",
+          "detector_conf": 0.9606,
+          "label": "animal",
+          "conf": 0.9606,
+          "species_top1": [
+            "Bos",
+            0.9986
+          ]
+        }
+      ]
+    },
+    "squirrel_1.jpg": {
+      "size": [
+        640,
+        640
+      ],
+      "results": [
+        {
+          "bbox": [
+            517.1,
+            194.2,
+            566.6,
+            242.4
+          ],
+          "detector_class": "animal",
+          "detector_conf": 0.8229,
+          "label": "animal",
+          "conf": 0.8229,
+          "species_top1": [
+            "Unknown",
+            0.9614
+          ]
+        }
+      ]
+    },
+    "squirrel_2.jpg": {
+      "size": [
+        640,
+        640
+      ],
+      "results": [
+        {
+          "bbox": [
+            83.2,
+            261.2,
+            120.4,
+            311.8
+          ],
+          "detector_class": "animal",
+          "detector_conf": 0.5366,
+          "label": "animal",
+          "conf": 0.5366,
+          "species_top1": [
+            "Unknown",
+            0.6193
+          ]
+        }
+      ]
+    },
+    "squirrel_3.jpg": {
+      "size": [
+        640,
+        640
+      ],
+      "results": [
+        {
+          "bbox": [
+            76.0,
+            275.6,
+            104.6,
+            330.8
+          ],
+          "detector_class": "animal",
+          "detector_conf": 0.7181,
+          "label": "animal",
+          "conf": 0.7181,
+          "species_top1": [
+            "Dasyprocta",
+            0.629
+          ]
+        }
+      ]
+    },
+    "squirrel_4.jpg": {
+      "size": [
+        640,
+        640
+      ],
+      "results": [
+        {
+          "bbox": [
+            74.7,
+            283.1,
+            104.0,
+            334.5
+          ],
+          "detector_class": "animal",
+          "detector_conf": 0.753,
+          "label": "animal",
+          "conf": 0.753,
+          "species_top1": [
+            "Dasyprocta",
+            0.9991
+          ]
+        }
+      ]
+    }
+  }
+}

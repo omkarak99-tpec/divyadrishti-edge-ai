@@ -138,6 +138,16 @@ def plot_run(run_dir):
                 ax.annotate("80 °C soft throttle limit", (t[0], 80), xytext=(2, -11), textcoords="offset points",
                             color=CRITICAL, fontsize=8)
             _throttle_marks(ax, samples, max(y))
+    # start at the idle baseline: a long cool-down would squash the run (it stays in samples.csv)
+    t_pre = next((s["t0"] for s in stages if s["stage"] == "idle_pre"), None)
+    if t_pre is not None:
+        t_end = max(s["t1"] for s in stages)
+        axes[-1].set_xlim(t_pre - 0.5, t_end + 0.5)
+        for ax, (key, _, _) in zip(axes, panels):
+            _, y = _series(samples, key, t_pre - 0.5, t_end + 0.5)
+            if y:
+                span = (max(y) - min(y)) or 1
+                ax.set_ylim(min(y) - 0.08 * span, max(y) + 0.12 * span)
     axes[-1].set_xlabel("time since start (s)")
     fig.suptitle(title, x=0.01, y=0.995, ha="left", fontsize=12, fontweight="bold", color=INK)
     fig.text(0.01, 0.965, sub, fontsize=8, color=INK2)
@@ -176,7 +186,7 @@ def plot_run(run_dir):
             if w > 0.08 * (hi - lo):
                 strip.text(s["t0"] + w / 2, 0.5, txt, ha="center", va="center", fontsize=8, color=INK)
             else:  # too narrow: label above, staggered so neighbours don't collide
-                strip.annotate(txt, (s["t0"] + w / 2, 0.85), xytext=(0, 6 + 18 * (k % 2)),
+                strip.annotate(txt, (s["t0"] + w / 2, 0.85), xytext=(0, 6 + 22 * (k % 3)),
                                textcoords="offset points", ha="center", va="bottom", fontsize=7, color=INK2,
                                arrowprops={"arrowstyle": "-", "color": INK2, "lw": 0.5})
         strip.set_xlim(lo, hi)

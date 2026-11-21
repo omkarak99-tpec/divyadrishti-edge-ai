@@ -1,0 +1,245 @@
+================================================================================================
+ FP32 PROFILE   Raspberry Pi 5 Model B Rev 1.1   detector input 640x640   1 thread(s)   2026-11-21 13:03:40
+================================================================================================
+   board         Raspberry Pi 5 Model B Rev 1.1
+   cpu           aarch64
+   arch          aarch64
+   cores         4
+   ram_gb        4.0
+   os            Linux-6.18.60+rpt-rpi-2712-aarch64-with-glibc2.41
+   python        3.13.5
+   governor      ondemand
+   power_source  Pi 5 PMIC: sum of V*I over SoC rails (excludes USB loads)
+   temp_source   cpu-thermal
+   images        7 x 3 reps: leopard_night_clear.jpg, leopard_night_mist.jpg, sambar_night.jpg, squirrel_1.jpg, squirrel_2.jpg, squirrel_3.jpg, squirrel_4.jpg
+   sampling      5 Hz   ('~' = stage shorter than one sample period: nearest sample shown)
+================================================================================================
+[   t     ]   stage              duration      power     temp     clock       cpu   notes
+[    0.13 s]  cooldown             0.1 ms  ~  2.16 W   54.0 C  2400 MHz    7 %cpu   reached 54.0 C (target 55 C)
+[    5.13 s]  idle_pre          5000.1 ms     2.15 W   54.1 C  2400 MHz    1 %cpu   idle baseline
+--- startup ------------------------------------------------------------------------------------
+[    5.47 s]  import             156.0 ms  ~  2.19 W   54.0 C  2400 MHz    1 %cpu   onnxruntime 1.32.0, numpy 2.5.5
+[    5.66 s]  load_detector      189.2 ms     3.67 W   54.0 C  2400 MHz    6 %cpu   megadetectorv6.onnx (101 MB)
+[    5.75 s]  load_classifier     89.7 ms     3.76 W   55.1 C  2400 MHz   27 %cpu   ai4g_amazon_v2.onnx (94 MB)
+[    9.89 s]  warmup            4140.9 ms     3.84 W   57.9 C  2400 MHz   26 %cpu   first detector + classifier inference on blank tensors, first draw (font load)
+--- rep 1/3  image 1/7  leopard_night_clear.jpg -----------------------------------------------
+[    9.91 s]    decode              11.4 ms  ~  3.92 W   60.0 C  2400 MHz   25 %cpu   1280x854
+[    9.97 s]    letterbox           62.1 ms     3.58 W   59.5 C  2400 MHz   25 %cpu   -> 640x640
+[   13.84 s]    detect            3866.4 ms     3.98 W   60.8 C  2400 MHz   26 %cpu   
+[   13.84 s]    nms                  0.7 ms  ~  4.23 W   62.2 C  2400 MHz   25 %cpu   animal 0.95
+[   14.14 s]    classify           302.0 ms     3.74 W   62.2 C  2400 MHz   25 %cpu   1 crop(s): Leopardus 0.97
+[   14.14 s]    draw                 2.4 ms  ~  3.74 W   62.2 C  2400 MHz   25 %cpu   
+[   14.16 s]    encode              15.1 ms  ~  3.84 W   61.7 C  2400 MHz   25 %cpu   343 KB
+[   14.16 s]    write                0.2 ms  ~  3.84 W   61.7 C  2400 MHz   25 %cpu   
+--- rep 1/3  image 2/7  leopard_night_mist.jpg ------------------------------------------------
+[   14.17 s]    decode              10.8 ms  ~  3.84 W   61.7 C  2400 MHz   25 %cpu   1280x849
+[   14.23 s]    letterbox           59.9 ms  ~  3.84 W   61.7 C  2400 MHz   25 %cpu   -> 640x640
+[   18.09 s]    detect            3861.4 ms     4.00 W   63.0 C  2400 MHz   26 %cpu   
+[   18.09 s]    nms                  0.6 ms  ~  4.18 W   63.4 C  2400 MHz   26 %cpu   animal 0.94
+[   18.39 s]    classify           300.6 ms     3.87 W   65.0 C  2400 MHz   25 %cpu   1 crop(s): Leopardus 0.61
+[   18.39 s]    draw                 1.7 ms  ~  4.03 W   64.5 C  2400 MHz   25 %cpu   
+[   18.40 s]    encode               8.1 ms  ~  4.03 W   64.5 C  2400 MHz   25 %cpu   327 KB
+[   18.40 s]    write                0.2 ms  ~  4.03 W   64.5 C  2400 MHz   25 %cpu   
+--- rep 1/3  image 3/7  sambar_night.jpg ------------------------------------------------------
+[   18.42 s]    decode              13.1 ms  ~  4.03 W   64.5 C  2400 MHz   25 %cpu   1280x929
+[   18.48 s]    letterbox           64.8 ms  ~  4.03 W   64.5 C  2400 MHz   25 %cpu   -> 640x640
+[   22.34 s]    detect            3858.9 ms     3.95 W   64.1 C  2400 MHz   26 %cpu   
+[   22.34 s]    nms                  0.6 ms  ~  4.21 W   66.7 C  2400 MHz   26 %cpu   animal 0.96
+[   22.65 s]    classify           305.3 ms     3.77 W   63.9 C  2400 MHz   29 %cpu   1 crop(s): Bos 1.00
+[   22.65 s]    draw                 1.8 ms  ~  3.77 W   63.9 C  2400 MHz   29 %cpu   
+[   22.66 s]    encode               8.7 ms  ~  3.77 W   63.9 C  2400 MHz   29 %cpu   357 KB
+[   22.66 s]    write                0.2 ms  ~  3.77 W   63.9 C  2400 MHz   29 %cpu   
+--- rep 1/3  image 4/7  squirrel_1.jpg --------------------------------------------------------
+[   22.66 s]    decode               3.7 ms  ~  3.77 W   63.9 C  2400 MHz   29 %cpu   640x640
+[   22.67 s]    letterbox            8.5 ms  ~  3.77 W   63.9 C  2400 MHz   29 %cpu   -> 640x640
+[   26.53 s]    detect            3857.5 ms     4.07 W   65.3 C  2400 MHz   26 %cpu   
+[   26.53 s]    nms                  0.6 ms  ~  4.10 W   65.0 C  2400 MHz   26 %cpu   animal 0.82
+[   26.83 s]    classify           299.2 ms     3.55 W   65.5 C  2400 MHz   25 %cpu   1 crop(s): Unknown 0.96
+[   26.83 s]    draw                 1.1 ms  ~  3.92 W   65.5 C  2400 MHz   25 %cpu   
+[   26.83 s]    encode               3.0 ms  ~  3.92 W   65.5 C  2400 MHz   25 %cpu   133 KB
+[   26.83 s]    write                0.1 ms  ~  3.92 W   65.5 C  2400 MHz   25 %cpu   
+--- rep 1/3  image 5/7  squirrel_2.jpg --------------------------------------------------------
+[   26.84 s]    decode               3.7 ms  ~  3.92 W   65.5 C  2400 MHz   25 %cpu   640x640
+[   26.85 s]    letterbox            8.0 ms  ~  3.92 W   65.5 C  2400 MHz   25 %cpu   -> 640x640
+[   30.70 s]    detect            3850.3 ms     3.90 W   66.0 C  2400 MHz   25 %cpu   
+[   30.70 s]    nms                  0.6 ms  ~  4.07 W   67.2 C  2400 MHz   25 %cpu   animal 0.54
+[   31.00 s]    classify           299.7 ms     3.81 W   66.4 C  2400 MHz   26 %cpu   1 crop(s): Unknown 0.62
+[   31.00 s]    draw                 1.2 ms  ~  3.70 W   66.7 C  2400 MHz   25 %cpu   
+[   31.00 s]    encode               3.0 ms  ~  3.70 W   66.7 C  2400 MHz   25 %cpu   133 KB
+[   31.00 s]    write                0.1 ms  ~  3.70 W   66.7 C  2400 MHz   25 %cpu   
+--- rep 1/3  image 6/7  squirrel_3.jpg --------------------------------------------------------
+[   31.01 s]    decode               3.7 ms  ~  3.70 W   66.7 C  2400 MHz   25 %cpu   640x640
+[   31.01 s]    letterbox            6.9 ms  ~  3.70 W   66.7 C  2400 MHz   25 %cpu   -> 640x640
+[   34.86 s]    detect            3852.4 ms     4.01 W   66.9 C  2400 MHz   26 %cpu   
+[   34.87 s]    nms                  0.6 ms  ~  4.61 W   67.2 C  2400 MHz   26 %cpu   animal 0.72
+[   35.17 s]    classify           299.7 ms     4.06 W   67.2 C  2400 MHz   25 %cpu   1 crop(s): Dasyprocta 0.63
+[   35.17 s]    draw                 1.1 ms  ~  4.49 W   67.2 C  2400 MHz   26 %cpu   
+[   35.17 s]    encode               3.0 ms  ~  4.49 W   67.2 C  2400 MHz   26 %cpu   133 KB
+[   35.17 s]    write                0.1 ms  ~  4.49 W   67.2 C  2400 MHz   26 %cpu   
+--- rep 1/3  image 7/7  squirrel_4.jpg --------------------------------------------------------
+[   35.17 s]    decode               3.7 ms  ~  4.49 W   67.2 C  2400 MHz   26 %cpu   640x640
+[   35.18 s]    letterbox            7.9 ms  ~  4.49 W   67.2 C  2400 MHz   26 %cpu   -> 640x640
+[   39.03 s]    detect            3846.1 ms     4.51 W   67.3 C  2400 MHz   25 %cpu   
+[   42.08 s]    nms                  0.6 ms  ~  4.22 W   67.2 C  2400 MHz   24 %cpu   animal 0.75
+[   42.38 s]    classify           299.0 ms     3.78 W   63.9 C  2400 MHz   12 %cpu   1 crop(s): Dasyprocta 1.00
+[   42.38 s]    draw                 1.1 ms  ~  3.78 W   63.9 C  2400 MHz   12 %cpu   
+[   42.39 s]    encode               3.0 ms  ~  3.78 W   63.9 C  2400 MHz   12 %cpu   133 KB
+[   42.39 s]    write                0.1 ms  ~  3.78 W   63.9 C  2400 MHz   12 %cpu   
+--- rep 2/3  image 1/7  leopard_night_clear.jpg -----------------------------------------------
+[   42.40 s]    decode               9.7 ms  ~  3.78 W   63.9 C  2400 MHz   12 %cpu   1280x854
+[   42.46 s]    letterbox           59.3 ms  ~  3.78 W   63.9 C  2400 MHz   12 %cpu   -> 640x640
+[   46.31 s]    detect            3857.4 ms     3.84 W   66.2 C  2400 MHz   25 %cpu   
+[   46.31 s]    nms                  0.6 ms  ~  3.95 W   67.8 C  2400 MHz   25 %cpu   animal 0.95
+[   46.62 s]    classify           302.1 ms     3.89 W   67.8 C  2400 MHz   25 %cpu   1 crop(s): Leopardus 0.97
+[   46.62 s]    draw                 1.9 ms  ~  3.89 W   67.8 C  2400 MHz   25 %cpu   
+[   46.63 s]    encode               7.9 ms  ~  3.89 W   67.8 C  2400 MHz   25 %cpu   343 KB
+[   50.50 s]    write             3876.3 ms     2.07 W   64.9 C  2400 MHz    1 %cpu   
+--- rep 2/3  image 2/7  leopard_night_mist.jpg ------------------------------------------------
+[   50.52 s]    decode              14.1 ms  ~  1.67 W   62.8 C  1700 MHz    1 %cpu   1280x849
+[   50.58 s]    letterbox           63.8 ms  ~  1.67 W   62.8 C  1700 MHz    1 %cpu   -> 640x640
+[   54.45 s]    detect            3870.9 ms     3.86 W   64.6 C  2400 MHz   25 %cpu   
+[   54.88 s]    nms                  0.6 ms  ~  4.17 W   66.1 C  2400 MHz   25 %cpu   animal 0.94
+[   55.18 s]    classify           300.0 ms     4.06 W   66.1 C  2400 MHz   22 %cpu   1 crop(s): Leopardus 0.61
+[   55.18 s]    draw                 1.7 ms  ~  4.06 W   66.1 C  2400 MHz   22 %cpu   
+[   55.19 s]    encode               8.1 ms  ~  4.06 W   66.1 C  2400 MHz   22 %cpu   327 KB
+[   56.77 s]    write             1582.8 ms     2.27 W   64.9 C  2400 MHz    1 %cpu   
+--- rep 2/3  image 3/7  sambar_night.jpg ------------------------------------------------------
+[   56.78 s]    decode              11.7 ms  ~  2.26 W   63.9 C  2400 MHz    0 %cpu   1280x929
+[   56.85 s]    letterbox           66.3 ms  ~  2.26 W   63.9 C  2400 MHz    0 %cpu   -> 640x640
+[   60.70 s]    detect            3851.8 ms     3.78 W   64.6 C  2400 MHz   24 %cpu   
+[   60.81 s]    nms                  0.6 ms  ~  3.89 W   66.1 C  2400 MHz   25 %cpu   animal 0.96
+[   61.11 s]    classify           303.2 ms     4.15 W   67.2 C  2400 MHz   24 %cpu   1 crop(s): Bos 1.00
+[   61.11 s]    draw                 1.8 ms  ~  4.15 W   67.2 C  2400 MHz   24 %cpu   
+[   61.12 s]    encode               8.8 ms  ~  4.15 W   67.2 C  2400 MHz   24 %cpu   357 KB
+[   62.94 s]    write             1821.0 ms     2.26 W   65.9 C  2400 MHz    2 %cpu   
+--- rep 2/3  image 4/7  squirrel_1.jpg --------------------------------------------------------
+[   62.95 s]    decode               3.7 ms  ~  2.24 W   65.0 C  2400 MHz    1 %cpu   640x640
+[   62.96 s]    letterbox            7.0 ms  ~  2.24 W   65.0 C  2400 MHz    1 %cpu   -> 640x640
+[   66.81 s]    detect            3851.2 ms     3.93 W   67.0 C  2400 MHz   25 %cpu   
+[   66.81 s]    nms                  0.6 ms  ~  4.02 W   67.8 C  2400 MHz   25 %cpu   animal 0.82
+[   67.11 s]    classify           299.8 ms     3.78 W   68.0 C  2400 MHz   25 %cpu   1 crop(s): Unknown 0.96
+[   67.11 s]    draw                 1.2 ms  ~  4.00 W   67.8 C  2400 MHz   25 %cpu   
+[   67.11 s]    encode               2.9 ms  ~  4.00 W   67.8 C  2400 MHz   25 %cpu   133 KB
+[   67.11 s]    write                0.2 ms  ~  4.00 W   67.8 C  2400 MHz   25 %cpu   
+--- rep 2/3  image 5/7  squirrel_2.jpg --------------------------------------------------------
+[   67.12 s]    decode               3.7 ms  ~  4.00 W   67.8 C  2400 MHz   25 %cpu   640x640
+[   67.12 s]    letterbox            8.0 ms  ~  4.00 W   67.8 C  2400 MHz   25 %cpu   -> 640x640
+[   70.99 s]    detect            3860.5 ms     4.07 W   68.5 C  2400 MHz   26 %cpu   
+[   70.99 s]    nms                  0.6 ms  ~  4.23 W   68.8 C  2400 MHz   25 %cpu   animal 0.54
+[   71.29 s]    classify           299.6 ms     3.47 W   68.6 C  2400 MHz   25 %cpu   1 crop(s): Unknown 0.62
+[   71.29 s]    draw                 1.2 ms  ~  3.89 W   68.3 C  2400 MHz   25 %cpu   
+[   71.29 s]    encode               3.0 ms  ~  3.89 W   68.3 C  2400 MHz   25 %cpu   133 KB
+[   71.29 s]    write                0.2 ms  ~  3.89 W   68.3 C  2400 MHz   25 %cpu   
+--- rep 2/3  image 6/7  squirrel_3.jpg --------------------------------------------------------
+[   71.30 s]    decode               3.6 ms  ~  3.89 W   68.3 C  2400 MHz   25 %cpu   640x640
+[   71.30 s]    letterbox            6.9 ms  ~  3.89 W   68.3 C  2400 MHz   25 %cpu   -> 640x640
+[   75.16 s]    detect            3853.5 ms     4.17 W   69.9 C  2400 MHz   25 %cpu   
+[   75.16 s]    nms                  0.6 ms  ~  3.92 W   70.0 C  2400 MHz   25 %cpu   animal 0.72
+[   75.46 s]    classify           300.1 ms     3.76 W   69.7 C  2400 MHz   25 %cpu   1 crop(s): Dasyprocta 0.63
+[   75.46 s]    draw                 1.1 ms  ~  3.96 W   70.5 C  2400 MHz   25 %cpu   
+[   75.46 s]    encode               3.0 ms  ~  3.96 W   70.5 C  2400 MHz   25 %cpu   133 KB
+[   75.81 s]    write              350.0 ms     2.28 W   68.8 C  2400 MHz    3 %cpu   
+--- rep 2/3  image 7/7  squirrel_4.jpg --------------------------------------------------------
+[   75.82 s]    decode               3.6 ms  ~  2.28 W   68.8 C  2400 MHz    3 %cpu   640x640
+[   75.82 s]    letterbox            7.7 ms  ~  2.28 W   68.8 C  2400 MHz    3 %cpu   -> 640x640
+[   79.68 s]    detect            3854.6 ms     3.83 W   69.9 C  2400 MHz   24 %cpu   
+[   80.40 s]    nms                  0.6 ms  ~  2.13 W   68.8 C  2400 MHz    0 %cpu   animal 0.75
+[   80.70 s]    classify           299.7 ms     3.88 W   69.1 C  2400 MHz   16 %cpu   1 crop(s): Dasyprocta 1.00
+[   80.70 s]    draw                 1.1 ms  ~  3.93 W   68.8 C  2400 MHz   25 %cpu   
+[   80.70 s]    encode               3.0 ms  ~  3.93 W   68.8 C  2400 MHz   25 %cpu   133 KB
+[   80.70 s]    write                0.2 ms  ~  3.93 W   68.8 C  2400 MHz   25 %cpu   
+--- rep 3/3  image 1/7  leopard_night_clear.jpg -----------------------------------------------
+[   80.71 s]    decode               9.9 ms  ~  3.93 W   68.8 C  2400 MHz   25 %cpu   1280x854
+[   80.77 s]    letterbox           58.4 ms  ~  3.93 W   68.8 C  2400 MHz   25 %cpu   -> 640x640
+[   84.63 s]    detect            3864.2 ms     3.91 W   70.0 C  2400 MHz   26 %cpu   
+[   84.64 s]    nms                  0.6 ms  ~  4.24 W   70.5 C  2400 MHz   26 %cpu   animal 0.95
+[   84.94 s]    classify           301.9 ms     4.02 W   70.5 C  2400 MHz   25 %cpu   1 crop(s): Leopardus 0.97
+[   84.94 s]    draw                 1.7 ms  ~  4.02 W   70.5 C  2400 MHz   25 %cpu   
+[   84.95 s]    encode               8.0 ms  ~  4.02 W   70.5 C  2400 MHz   25 %cpu   343 KB
+[   87.28 s]    write             2331.4 ms     2.28 W   68.6 C  2400 MHz    2 %cpu   
+--- rep 3/3  image 2/7  leopard_night_mist.jpg ------------------------------------------------
+[   87.29 s]    decode              10.7 ms  ~  2.26 W   67.2 C  2400 MHz    0 %cpu   1280x849
+[   87.35 s]    letterbox           57.1 ms  ~  2.26 W   67.2 C  2400 MHz    0 %cpu   -> 640x640
+[   91.21 s]    detect            3856.5 ms     3.85 W   69.0 C  2400 MHz   25 %cpu   
+[   92.20 s]    nms                  0.6 ms  ~  4.05 W   70.0 C  2400 MHz   25 %cpu   animal 0.94
+[   92.50 s]    classify           300.1 ms     4.09 W   69.4 C  2400 MHz   18 %cpu   1 crop(s): Leopardus 0.61
+[   92.50 s]    draw                 2.0 ms  ~  4.09 W   69.4 C  2400 MHz   18 %cpu   
+[   92.51 s]    encode               8.1 ms  ~  4.09 W   69.4 C  2400 MHz   18 %cpu   327 KB
+[   92.53 s]    write               15.9 ms  ~  4.09 W   69.4 C  2400 MHz   18 %cpu   
+--- rep 3/3  image 3/7  sambar_night.jpg ------------------------------------------------------
+[   92.54 s]    decode              11.7 ms  ~  4.09 W   69.4 C  2400 MHz   18 %cpu   1280x929
+[   92.61 s]    letterbox           66.4 ms  ~  4.09 W   69.4 C  2400 MHz   18 %cpu   -> 640x640
+[   96.46 s]    detect            3857.8 ms     4.02 W   69.5 C  2400 MHz   25 %cpu   
+[   96.46 s]    nms                  0.6 ms  ~  4.15 W   71.0 C  2400 MHz   24 %cpu   animal 0.96
+[   96.77 s]    classify           303.4 ms     3.94 W   69.4 C  2400 MHz   26 %cpu   1 crop(s): Bos 1.00
+[   96.77 s]    draw                 1.8 ms  ~  3.94 W   69.4 C  2400 MHz   26 %cpu   
+[   96.78 s]    encode               8.7 ms  ~  3.94 W   69.4 C  2400 MHz   26 %cpu   357 KB
+[   96.80 s]    write               19.9 ms  ~  3.94 W   69.4 C  2400 MHz   26 %cpu   
+--- rep 3/3  image 4/7  squirrel_1.jpg --------------------------------------------------------
+[   96.80 s]    decode               3.7 ms  ~  3.94 W   69.4 C  2400 MHz   26 %cpu   640x640
+[   96.81 s]    letterbox            7.6 ms  ~  3.94 W   69.4 C  2400 MHz   26 %cpu   -> 640x640
+[  100.67 s]    detect            3859.6 ms     4.02 W   70.7 C  2400 MHz   26 %cpu   
+[  100.67 s]    nms                  0.6 ms  ~  4.17 W   72.2 C  2400 MHz   26 %cpu   animal 0.82
+[  100.97 s]    classify           299.2 ms     4.06 W   70.5 C  2400 MHz   26 %cpu   1 crop(s): Unknown 0.96
+[  100.97 s]    draw                 1.1 ms  ~  4.06 W   70.5 C  2400 MHz   26 %cpu   
+[  100.98 s]    encode               3.0 ms  ~  4.06 W   70.5 C  2400 MHz   26 %cpu   133 KB
+[  100.98 s]    write                0.2 ms  ~  4.06 W   70.5 C  2400 MHz   26 %cpu   
+--- rep 3/3  image 5/7  squirrel_2.jpg --------------------------------------------------------
+[  100.98 s]    decode               3.6 ms  ~  4.06 W   70.5 C  2400 MHz   26 %cpu   640x640
+[  100.99 s]    letterbox            7.6 ms  ~  4.06 W   70.5 C  2400 MHz   26 %cpu   -> 640x640
+[  104.84 s]    detect            3855.2 ms     3.99 W   71.3 C  2400 MHz   25 %cpu   
+[  104.84 s]    nms                  0.6 ms  ~  4.11 W   71.0 C  2400 MHz   26 %cpu   animal 0.54
+[  105.14 s]    classify           299.0 ms     4.13 W   71.6 C  2400 MHz   25 %cpu   1 crop(s): Unknown 0.62
+[  105.15 s]    draw                 1.2 ms  ~  4.13 W   71.6 C  2400 MHz   25 %cpu   
+[  105.15 s]    encode               3.0 ms  ~  4.13 W   71.6 C  2400 MHz   25 %cpu   133 KB
+[  105.15 s]    write                0.2 ms  ~  4.13 W   71.6 C  2400 MHz   25 %cpu   
+--- rep 3/3  image 6/7  squirrel_3.jpg --------------------------------------------------------
+[  105.15 s]    decode               3.7 ms  ~  4.13 W   71.6 C  2400 MHz   25 %cpu   640x640
+[  105.16 s]    letterbox            6.9 ms  ~  4.13 W   71.6 C  2400 MHz   25 %cpu   -> 640x640
+[  109.01 s]    detect            3852.1 ms     3.96 W   71.9 C  2400 MHz   25 %cpu   
+[  109.01 s]    nms                  0.6 ms  ~  4.29 W   73.2 C  2400 MHz   25 %cpu   animal 0.72
+[  109.31 s]    classify           299.3 ms     3.66 W   71.9 C  2400 MHz   26 %cpu   1 crop(s): Dasyprocta 0.63
+[  109.31 s]    draw                 1.1 ms  ~  4.00 W   71.6 C  2400 MHz   24 %cpu   
+[  109.32 s]    encode               3.0 ms  ~  4.00 W   71.6 C  2400 MHz   24 %cpu   133 KB
+[  109.78 s]    write              460.3 ms     2.12 W   71.3 C  2400 MHz    6 %cpu   
+--- rep 3/3  image 7/7  squirrel_4.jpg --------------------------------------------------------
+[  111.97 s]    decode               3.8 ms  ~  2.09 W   71.6 C  2400 MHz    0 %cpu   640x640
+[  111.98 s]    letterbox            8.1 ms  ~  2.09 W   71.6 C  2400 MHz    0 %cpu   -> 640x640
+[  115.83 s]    detect            3855.4 ms     4.06 W   71.0 C  2400 MHz   24 %cpu   
+[  115.83 s]    nms                  0.6 ms  ~  4.25 W   72.2 C  2400 MHz   25 %cpu   animal 0.75
+[  116.13 s]    classify           299.3 ms     4.12 W   71.0 C  2400 MHz   25 %cpu   1 crop(s): Dasyprocta 1.00
+[  116.13 s]    draw                 1.2 ms  ~  4.12 W   71.0 C  2400 MHz   25 %cpu   
+[  116.14 s]    encode               3.0 ms  ~  4.12 W   71.0 C  2400 MHz   25 %cpu   133 KB
+[  116.14 s]    write                0.2 ms  ~  4.12 W   71.0 C  2400 MHz   25 %cpu   
+--- tail ---------------------------------------------------------------------------------------
+[  121.14 s]  idle_post         5000.1 ms     2.25 W   68.1 C  2364 MHz    1 %cpu   idle tail
+
+================================================================================================
+ SUMMARY  1 thread(s)   idle 2.15 W   temp 54.1 C -> max 73.2 C   peak RSS 493 MB
+================================================================================================
+  stage              n   mean ms    p90 ms    max ms   avg W  +idle W   J each   max C
+  cooldown           1       0.1       0.1       0.1    3.33    +1.18    0.000       -
+  idle_pre           1    5000.1    5000.1    5000.1    2.33    +0.17   11.630    55.6
+  idle_post          1    5000.1    5000.1    5000.1    2.25    +0.09   11.238    70.0
+  import             1     156.0     156.0     156.0    3.56    +1.40    0.555       -
+  load_detector      1     189.2     189.2     189.2    3.68    +1.53    0.696    54.0
+  load_classifier    1      89.7      89.7      89.7    3.74    +1.59    0.335    55.1
+  warmup             1    4140.9    4140.9    4140.9    3.84    +1.69   15.896    60.6
+  decode            21       7.0      11.8      14.1    3.49    +1.34    0.024       -
+  letterbox         21      30.9      64.8      66.4    3.55    +1.40    0.110    59.5
+  detect            21    3856.8    3864.2    3870.9    3.99    +1.84   15.398    73.2
+  nms               21       0.6       0.6       0.7    3.91    +1.76    0.002       -
+  classify          21     300.6     303.2     305.3    3.86    +1.71    1.160    72.2
+  draw              21       1.4       1.9       2.4    3.71    +1.56    0.005       -
+  encode            21       5.6       8.7      15.1    3.67    +1.52    0.021       -
+  write             21     498.1    1821.0    3876.3    2.23    +0.08    1.111    71.6
+------------------------------------------------------------------------------------------------
+  one frame (decode..write)       4701 ms   17.83 J
+  startup (import..warmup)        4.58 s    17.48 J
+  cold event, 5-frame burst      28.08 s    106.64 J   (47% of the 60 s alert budget)
+  detector cool vs hot         first 5: 3859 ms, last 5: 3856 ms (-0.1%)
+  throttling                  start 0xe0000, during run 0x0: OK, never throttled
+  power source                Pi 5 PMIC: sum of V*I over SoC rails (excludes USB loads)
+  files                       /home/rishikul99/divyadrishti-edge-ai/runs/20261121-130340_pi5rishi_fp32_640/t1
+  plot                        /home/rishikul99/divyadrishti-edge-ai/runs/20261121-130340_pi5rishi_fp32_640/t1/timeline.png
+  plot                        /home/rishikul99/divyadrishti-edge-ai/runs/20261121-130340_pi5rishi_fp32_640/t1/timeline_zoom.png
